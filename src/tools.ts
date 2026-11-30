@@ -323,6 +323,12 @@ async function refuseStatusOnDataBoard(
  *
  * - readOnlyHint: the call changes nothing.
  * - destructiveHint: it removes or overwrites something the user would miss.
+ *   A write that can loosen or replace an access control counts, even when
+ *   it can be undone: who may sign up (configure_external_access), an
+ *   endpoint's row-level security (update_app_endpoint), app settings,
+ *   roles derived from a board. Some clients skip their confirmation for
+ *   destructiveHint false with openWorldHint false, and such a call could
+ *   open data to strangers without asking.
  * - idempotentHint: calling it again with the same arguments adds nothing to
  *   what the first call did. Not the same as safe, and not the same as
  *   read-only. A delete is idempotent, because deleting what is already gone
@@ -331,7 +337,7 @@ async function refuseStatusOnDataBoard(
  *   key is a second key and a second test push is a second notification on
  *   somebody's phone.
  * - openWorldHint: its effect leaves the user's own workspace. True only for
- *   signing in or up, publishing a page the public can load, an automation
+ *   signing in or up, publishing a page or an app the public can load or call, an automation
  *   that may call a URL the user names, and a push delivered through Google.
  *   Everything else touches only data inside their own organization.
  */
@@ -388,7 +394,7 @@ const ANNOTATIONS: Record<string, Record<string, unknown>> = {
   configure_external_access: {
     title: "Configure external user access",
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     idempotentHint: true,
     openWorldHint: false,
   },
@@ -738,7 +744,7 @@ const ANNOTATIONS: Record<string, Record<string, unknown>> = {
     readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: true,
-    openWorldHint: false,
+    openWorldHint: true,
   },
   create_app_endpoint: {
     title: "Create app endpoint",
@@ -785,7 +791,7 @@ const ANNOTATIONS: Record<string, Record<string, unknown>> = {
   update_app_endpoint: {
     title: "Update app endpoint",
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     idempotentHint: true,
     openWorldHint: false,
   },
@@ -947,7 +953,7 @@ const ANNOTATIONS: Record<string, Record<string, unknown>> = {
   configure_app_settings: {
     title: "Read or change app settings",
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     idempotentHint: true,
     openWorldHint: false,
   },
@@ -1085,7 +1091,7 @@ const ANNOTATIONS: Record<string, Record<string, unknown>> = {
   set_policy_identity: {
     title: "Derive roles from an employees board",
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     idempotentHint: true,
     openWorldHint: false,
   },

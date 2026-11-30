@@ -1466,6 +1466,23 @@ test('telephony tools are registered, annotated, and the read-only ones say so',
   assert.equal(byName.get('disconnect_telephony').annotations.destructiveHint, true);
 });
 
+test('tools/list: a write that can loosen an access control is never auto-approvable', async () => {
+  // Codex CLI skips its confirmation when destructiveHint is false and
+  // openWorldHint is false. These calls can open sign-up to anyone, drop an
+  // endpoint's row-level security, rewrite app settings or derive roles from a
+  // board, so a client must ask first.
+  const { client } = await harness();
+  const { tools } = await client.listTools();
+  const byName = new Map(tools.map((t) => [t.name, t]));
+  for (const name of ['configure_external_access', 'update_app_endpoint', 'configure_app_settings', 'set_policy_identity']) {
+    const a = byName.get(name).annotations;
+    assert.equal(a.readOnlyHint, false, `${name} writes`);
+    assert.equal(a.destructiveHint, true, `${name} is destructive`);
+  }
+  // Publishing lets the app's endpoints answer callers from outside.
+  assert.equal(byName.get('publish_app').annotations.openWorldHint, true);
+});
+
 test('start_telephony_connection asks for a one-time link and takes no secret', async () => {
   const { calls, call, client } = await harness(() => ({ url: 'https://app.test/connect/telephony/abc', expiresAt: 'x' }));
   const { tools } = await client.listTools();
