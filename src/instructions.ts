@@ -13,6 +13,7 @@ Connect first: call connection_status. If not connected, this is a new user:
 ask for email, name, and a business name, then call sign_up (creates account +
 org from here; a password is set locally and never shown). (sign_up exists only
 on the local install; hosted connections authenticate via OAuth.)
+Asked which version this connector is: call server_info.
 
 Finding your way around an existing account: list_projects then list_boards. Changing a model after the fact: update_column (name, type, options), delete_column, reorder_columns, update_board, delete_board, no need to rebuild. create_item saves the title and all cells in one call. Column rules (settings.validation: unique, min/max, pattern) and closed-choice options are enforced on every write, so a 400 names the column and the rule. An ID number or other sensitive identifier goes in a sealed text column (settings.sealed, see create_column): the server keeps only a keyed fingerprint, so never hash it in the page. Automations can pause with a delay action and retry network actions (config.retry). export_project returns the project as JSON. To find something by text across the whole organization: search, then fetch the id it returns.
 Both page at 50, so read the total before concluding something is missing.

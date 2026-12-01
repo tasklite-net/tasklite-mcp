@@ -3,6 +3,10 @@
 All notable changes to `@tasklite/mcp`. Versions that were never published
 are folded into the next published one, so the numbers on npm may skip.
 
+## Unreleased
+### Added
+- `server_info` (read-only, hosted and local): returns the server version, whether it runs hosted or locally, and the number of tools. The version used to reach clients only in `serverInfo` at initialize, which the claude.ai connector does not show the model, so users asking "which version is this?" got no answer. The server instructions point to it.
+
 ## 0.25.1 (2026-11-30)
 ### Security
 - Tool annotations: `configure_external_access`, `update_app_endpoint`, `configure_app_settings` and `set_policy_identity` change who can read or sign up to an app, so they are now marked destructive (clients such as Codex ask before running them). `publish_app` is marked open-world. A test checks these annotations. Reported by an independent researcher (tasklite-net/tasklite-mcp#39).

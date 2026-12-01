@@ -5,6 +5,7 @@
  *   npm test
  */
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -1464,6 +1465,19 @@ test('telephony tools are registered, annotated, and the read-only ones say so',
     assert.equal(byName.get(name).annotations.readOnlyHint, false, `${name} writes`);
   }
   assert.equal(byName.get('disconnect_telephony').annotations.destructiveHint, true);
+});
+
+test('server_info tells the model the version and counts every tool, with no API call', async () => {
+  const { client, calls, call } = await harness();
+  const { tools } = await client.listTools();
+  const res = await call('server_info', {});
+  assert.equal(res.isError, false, res.text);
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(res.json.version, pkg.version);
+  assert.equal(res.json.tools, tools.length);
+  assert.equal(res.json.mode, 'local');
+  assert.equal(calls.length, 0);
+  assert.equal(tools.find((t) => t.name === 'server_info').annotations.readOnlyHint, true);
 });
 
 test('tools/list: a write that can loosen an access control is never auto-approvable', async () => {
