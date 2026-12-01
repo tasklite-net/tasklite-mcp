@@ -3,7 +3,7 @@
 All notable changes to `@tasklite/mcp`. Versions that were never published
 are folded into the next published one, so the numbers on npm may skip.
 
-## Unreleased
+## 0.25.2 (2026-12-01)
 ### Added
 - `server_info` (read-only, hosted and local): returns the server version, whether it runs hosted or locally, and the number of tools. The version used to reach clients only in `serverInfo` at initialize, which the claude.ai connector does not show the model, so users asking "which version is this?" got no answer. The server instructions point to it.
 
