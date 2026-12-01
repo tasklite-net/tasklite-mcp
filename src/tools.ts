@@ -20,6 +20,7 @@ import {
   envApiKeyOverrides,
   credentialsPath,
 } from "./api.js";
+import { VERSION } from "./version.js";
 
 export type GetApi = () => TaskLiteApi;
 
@@ -342,6 +343,13 @@ async function refuseStatusOnDataBoard(
  *   Everything else touches only data inside their own organization.
  */
 const ANNOTATIONS: Record<string, Record<string, unknown>> = {
+  server_info: {
+    title: "TaskLite MCP version",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
   connection_status: {
     title: "Check TaskLite connection",
     readOnlyHint: true,
@@ -1604,10 +1612,30 @@ export function registerTools(
     // to the SDK's overload parser, which then treats it as the callback and the
     // tool dies with "typedHandler is not a function". Only pass real annotations.
     const annotations = ANNOTATIONS[name];
+    toolNames.push(name);
     return annotations
       ? server.tool(name, description, schema as any, annotations, cb)
       : server.tool(name, description, schema as any, cb);
   };
+  const toolNames: string[] = [];
+
+  // The version travels in serverInfo at initialize, which hosted clients
+  // (the claude.ai connector) never show the model, so a user asking "which
+  // version is this?" got no answer. This tool is the model's way to see it.
+  // Read at call time, so the count covers every tool registered below.
+  tool(
+    "server_info",
+    "Read-only. The version of this TaskLite MCP server, whether it runs hosted (the claude.ai / ChatGPT connector) or locally (npm), and how many tools it offers. Call it when the user asks which version or what this connector is.",
+    {},
+    async () =>
+      ok({
+        server: "@tasklite/mcp",
+        version: VERSION,
+        mode: hosted ? "hosted" : "local",
+        tools: toolNames.length,
+        changelog: "https://github.com/tasklite-net/tasklite-mcp/blob/main/CHANGELOG.md",
+      }),
+  );
 
   const resolveOrg = async (organizationId?: string): Promise<string> => {
     if (organizationId) return organizationId;
