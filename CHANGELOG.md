@@ -3,6 +3,10 @@
 All notable changes to `@tasklite/mcp`. Versions that were never published
 are folded into the next published one, so the numbers on npm may skip.
 
+## Unreleased
+### Added (booking line wording)
+- `set_telephony_ivr_booking` takes `texts`: the owner's own wording for any sentence the booking line says, by text id (`swapQuestion`, `bye`, `callReminder`...), with placeholders such as `{time}` and `{newTime}`. Ids left out say the default. Needs tasklite-net/tasklite#748 deployed: do not publish before.
+
 ## 0.26.0 (2026-12-02)
 ### Added (booking lines assigned by the office)
 - `set_telephony_ivr_booking` takes `studentColumnId`, `confirmedColumnId`, `announcedColumnId`, `carryColumnIds`, `selfBooking` and `changesUntil`, for a school that assigns parents to slots and lets them confirm or change by phone. `announce_telephony_ivr_booking` calls every parent with their meeting (destructive, open-world: real calls on the owner's units). Needs tasklite-net/tasklite#734 deployed.
