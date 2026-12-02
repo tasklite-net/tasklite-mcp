@@ -718,6 +718,14 @@ const ANNOTATIONS: Record<string, Record<string, unknown>> = {
     idempotentHint: true,
     openWorldHint: false,
   },
+  announce_telephony_ivr_booking: {
+    title: "Call every parent with their meeting",
+    readOnlyHint: false,
+    // Places real calls and spends the customer's Yemot units.
+    destructiveHint: true,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
   clear_telephony_ivr_booking: {
     title: "Remove a phone booking line",
     readOnlyHint: false,
@@ -3862,6 +3870,12 @@ export function registerTools(
         .string()
         .optional()
         .describe("The path of this extension in the Yemot system, e.g. ivr2:/1: swap requests then dial the other parent straight into the line"),
+      studentColumnId: z.string().optional().describe("text column: whose meeting it is (the student), said with the slot; moves with the booking"),
+      confirmedColumnId: z.string().optional().describe("checkbox or text column: the parent confirmed by phone (menu option 4); moves with the booking"),
+      announcedColumnId: z.string().optional().describe("checkbox or text column: the announcement call went out; needed for announce_telephony_ivr_booking"),
+      carryColumnIds: z.array(z.string()).max(6).optional().describe("More columns that move with a booking when it changes time or is swapped"),
+      selfBooking: z.boolean().optional().describe("false: callers cannot book a new slot by phone, only hear, confirm, change or cancel the one the office assigned (default true)"),
+      changesUntil: z.string().optional().describe("ISO date-time: from then on callers only hear and confirm"),
       organizationId: TELEPHONY_ORG_ID,
     },
     async ({
@@ -3875,6 +3889,16 @@ export function registerTools(
     }) => {
       const orgId = await resolveOrg(organizationId);
       return ivrCall(() => getApi().request("PUT", `${IVR_BASE(orgId, appId)}/ivr-booking`, line));
+    },
+  );
+
+  tool(
+    "announce_telephony_ivr_booking",
+    "Call every parent who holds a future slot on the booking line and was not called yet, to tell them their meeting (one voice call per phone, listing all its meetings, with how to confirm or change). For a school that assigned parents to slots itself. The calls go out over the next minutes through the owner's own Yemot account and spend its units: only on the owner's explicit request. Needs announcedColumnId on the line. Returns { requestedAt, phones }. Admin of the app.",
+    { appId: TELEPHONY_APP_ID, organizationId: TELEPHONY_ORG_ID },
+    async ({ appId, organizationId }: { appId: string; organizationId?: string }) => {
+      const orgId = await resolveOrg(organizationId);
+      return ivrCall(() => getApi().request("POST", `${IVR_BASE(orgId, appId)}/ivr-booking/announce`));
     },
   );
 
