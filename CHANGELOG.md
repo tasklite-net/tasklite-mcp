@@ -3,9 +3,11 @@
 All notable changes to `@tasklite/mcp`. Versions that were never published
 are folded into the next published one, so the numbers on npm may skip.
 
-## Unreleased
+## 0.26.0 (2026-12-02)
 ### Added (phone booking lines, Yemot HaMashiach)
-- `get_telephony_ivr_booking`, `set_telephony_ivr_booking` and `clear_telephony_ivr_booking`: the extension of a `yemot` connection can run a booking line instead of the sign-up form. Callers type a resource code (a teacher), hear the free times, type one and hear it back; a caller with a booking can book another, change the time or cancel; with `swaps` a caller can ask the parent at another time to swap (that parent is called, presses 1 or 2, and the requester is told); with `reminderMinutes` every booked parent gets a reminder call. A 404 is reported as "not enabled yet". Needs the backend with tasklite-net/tasklite#730: do not publish before that is deployed.
+- `get_telephony_ivr_booking`, `set_telephony_ivr_booking` and `clear_telephony_ivr_booking`: the extension of a `yemot` connection can run a booking line instead of the sign-up form. Callers type a resource code (a teacher), hear the free times, type one and hear it back; a caller with a booking can book another, change the time or cancel; with `swaps` a caller can ask the parent at another time to swap (that parent is called, presses 1 or 2, and the requester is told); with `reminderMinutes` every booked parent gets a reminder call. A 404 is reported as "not enabled yet". Needs the backend with tasklite-net/tasklite#730 (deployed 2.12).
+### Changed (descriptions only)
+- `create_automation`: documents `send_email` `fromAddress` (sent from that address only with a verified sender identity on the same domain), the `{{trigger.at}}` / `{{trigger.userId}}` / `{{trigger.userName}}` / `{{trigger.userEmail}}` / `{{trigger.userPhone}}` placeholders, and target column names in `create_cross_board_item` `columnValues`; `create_column` / `update_column` document the `count_rows` rollup. Backend: tasklite-net/tasklite#728, #729, #732 (deployed 2.12).
 
 ## 0.25.2 (2026-12-01)
 ### Added
