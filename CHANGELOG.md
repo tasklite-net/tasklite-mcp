@@ -3,7 +3,7 @@
 All notable changes to `@tasklite/mcp`. Versions that were never published
 are folded into the next published one, so the numbers on npm may skip.
 
-## Unreleased
+## 0.26.1 (2026-12-02)
 ### Added (booking line wording)
 - `set_telephony_ivr_booking` takes `texts`: the owner's own wording for any sentence the booking line says, by text id (`swapQuestion`, `bye`, `callReminder`...), with placeholders such as `{time}` and `{newTime}`. Ids left out say the default. Needs tasklite-net/tasklite#748 deployed: do not publish before.
 
