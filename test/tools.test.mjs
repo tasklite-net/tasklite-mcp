@@ -1444,6 +1444,9 @@ const TELEPHONY_TOOLS = [
   'set_telephony_ivr_form',
   'clear_telephony_ivr_form',
   'get_telephony_ivr_instructions',
+  'get_telephony_ivr_booking',
+  'set_telephony_ivr_booking',
+  'clear_telephony_ivr_booking',
   'send_telephony_outbound',
 ];
 
@@ -1456,12 +1459,12 @@ test('telephony tools are registered, annotated, and the read-only ones say so',
     assert.ok(t, `${name} is registered`);
     assert.ok(t.annotations?.title, `${name} has a title`);
   }
-  for (const name of ['list_telephony_providers', 'get_telephony_connection', 'preview_telephony_sync', 'get_telephony_ivr_form', 'get_telephony_ivr_instructions']) {
+  for (const name of ['list_telephony_providers', 'get_telephony_connection', 'preview_telephony_sync', 'get_telephony_ivr_form', 'get_telephony_ivr_instructions', 'get_telephony_ivr_booking']) {
     const t = byName.get(name);
     assert.equal(t.annotations.readOnlyHint, true, `${name} is read-only`);
     assert.match(t.description, /^Read-only/, `${name} says so`);
   }
-  for (const name of ['start_telephony_connection', 'configure_telephony_mapping', 'run_telephony_sync', 'disconnect_telephony', 'set_telephony_ivr_form', 'clear_telephony_ivr_form', 'send_telephony_outbound']) {
+  for (const name of ['start_telephony_connection', 'configure_telephony_mapping', 'run_telephony_sync', 'disconnect_telephony', 'set_telephony_ivr_form', 'clear_telephony_ivr_form', 'set_telephony_ivr_booking', 'clear_telephony_ivr_booking', 'send_telephony_outbound']) {
     assert.equal(byName.get(name).annotations.readOnlyHint, false, `${name} writes`);
   }
   assert.equal(byName.get('disconnect_telephony').annotations.destructiveHint, true);
@@ -1593,6 +1596,39 @@ test('phone sign-up form tools hit the ivr routes and keep the form whole', asyn
   assert.equal(bad.isError, true);
   const none = await call('set_telephony_ivr_form', { appId: 'app-1', ...form, steps: [] });
   assert.equal(none.isError, true);
+  assert.equal(calls.length, before);
+});
+
+test('booking line tools hit the ivr-booking routes and send the line whole', async () => {
+  const { calls, call } = await harness();
+  const line = {
+    boardId: 'b1',
+    timeColumnId: 'c1',
+    resourceColumnId: 'c2',
+    resourceCodeColumnId: 'c3',
+    phoneColumnId: 'c4',
+    reminderSentColumnId: 'c5',
+    reminderMinutes: 30,
+    swaps: true,
+    resourceTitle: 'המורה',
+  };
+  const okRes = await call('set_telephony_ivr_booking', { appId: 'app-1', ...line });
+  assert.ok(!okRes.isError);
+  await call('get_telephony_ivr_booking', { appId: 'app-1' });
+  await call('clear_telephony_ivr_booking', { appId: 'app-1' });
+  assert.deepEqual(
+    calls.map((c) => `${c.method} ${c.path}`),
+    [
+      `PUT /organizations/${ORG}/apps/app-1/telephony/ivr-booking`,
+      `GET /organizations/${ORG}/apps/app-1/telephony/ivr-booking`,
+      `DELETE /organizations/${ORG}/apps/app-1/telephony/ivr-booking`,
+    ],
+  );
+  const before = calls.length;
+  const bad = await call('set_telephony_ivr_booking', { appId: 'app-1', ...line, reminderMinutes: 2 });
+  assert.equal(bad.isError, true);
+  const rec = await call('set_telephony_ivr_booking', { appId: 'app-1', ...line, extraSteps: [{ key: 'r', prompt: 'הקליטו', type: 'record', columnId: 'c6' }] });
+  assert.equal(rec.isError, true);
   assert.equal(calls.length, before);
 });
 

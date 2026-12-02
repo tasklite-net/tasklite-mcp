@@ -703,6 +703,28 @@ const ANNOTATIONS: Record<string, Record<string, unknown>> = {
     idempotentHint: true,
     openWorldHint: false,
   },
+  get_telephony_ivr_booking: {
+    title: "Read a phone booking line",
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  set_telephony_ivr_booking: {
+    title: "Set a phone booking line",
+    readOnlyHint: false,
+    destructiveHint: false,
+    // Replaces the whole line: the same call twice leaves the same settings.
+    idempotentHint: true,
+    openWorldHint: false,
+  },
+  clear_telephony_ivr_booking: {
+    title: "Remove a phone booking line",
+    readOnlyHint: false,
+    destructiveHint: true,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
   get_telephony_ivr_instructions: {
     title: "Get the phone menu settings to paste",
     readOnlyHint: true,
@@ -3788,6 +3810,82 @@ export function registerTools(
       const orgId = await resolveOrg(organizationId);
       return ivrCall(async () => {
         await getApi().request("DELETE", `${IVR_BASE(orgId, appId)}/ivr-form`);
+        return { cleared: true };
+      });
+    },
+  );
+
+  tool(
+    "get_telephony_ivr_booking",
+    "Read-only. The phone booking line of an app (provider yemot): { ivrBooking } with the slots board, its columns, reminder minutes, swaps and texts, or { ivrBooking: null } when none is set. See set_telephony_ivr_booking. Needs a server with booking lines: a 404 means it is not enabled yet.",
+    { appId: TELEPHONY_APP_ID, organizationId: TELEPHONY_ORG_ID },
+    async ({ appId, organizationId }: { appId: string; organizationId?: string }) => {
+      const orgId = await resolveOrg(organizationId);
+      return ivrCall(() => getApi().request("GET", `${IVR_BASE(orgId, appId)}/ivr-booking`));
+    },
+  );
+
+  tool(
+    "set_telephony_ivr_booking",
+    'Set the phone booking line of an app (provider yemot, Yemot HaMashiach): callers book a time slot by phone, e.g. parents booking a meeting with a teacher at a parent-teacher evening, or patients booking a turn. It answers the same extension as the phone sign-up form (get_telephony_ivr_instructions gives the settings) and, when set, replaces the form there. The slots board has one row per bookable time; a slot is free while its phone column is empty. A caller types the resource code (a teacher\'s number, resourceCodeColumnId; leave it out when there is one resource), hears the free times of the next day that has slots, types a time in four digits (1840) and hears it back. The booking is atomic: two callers never get one slot. A caller who already holds a slot hears it and can book another, change the time or cancel. With swaps: true, typing a time someone else holds offers to ask that parent: the system calls them (straight into this line when bridgePath is set, otherwise a voice message asking them to call linePhone back), they press 1 or 2, and the slots swap; the requester gets a voice call with the answer. With reminderMinutes (5 to 1440) every booked parent gets a voice call that many minutes before the slot; reminderSentColumnId (checkbox or text) is then required and is cleared on every new booking. Columns (all on boardId): timeColumnId datetime (a value without an offset is Israel time, e.g. 2026-12-03T18:40), resourceColumnId text or dropdown (the name read aloud, e.g. the teacher), resourceCodeColumnId number or text, phoneColumnId phone or text, reminderSentColumnId. resourceTitle is a short Hebrew word said before the name, e.g. המורה or הרב. greeting is said once. extraSteps (0 to 4) are keypad questions asked after the time is chosen and written to the slot row, same shape as the steps of set_telephony_ivr_form (no record). The reminders, swap calls and messages go out through the owner\'s own Yemot account and spend its units, and need the outbound switch on the server. Paid plan only (402 otherwise). Admin of the app.',
+    {
+      appId: TELEPHONY_APP_ID,
+      boardId: z.string().describe("The slots board: one row per bookable time"),
+      timeColumnId: z.string().describe("datetime column: when the slot starts"),
+      resourceColumnId: z.string().describe("text or dropdown column: who the slot is with, read aloud"),
+      resourceCodeColumnId: z.string().optional().describe("number or text column: the code a caller types to choose the resource"),
+      phoneColumnId: z.string().describe("phone or text column: who booked; empty = free"),
+      reminderSentColumnId: z.string().optional().describe("checkbox or text column, set when the reminder went out; required with reminderMinutes"),
+      reminderMinutes: z.number().int().min(5).max(1440).optional().describe("Minutes before the slot to call each booked parent"),
+      swaps: z.boolean().optional().describe("Let a caller ask the holder of another time to swap"),
+      extraSteps: z
+        .array(
+          z
+            .object({
+              key: z.string().regex(/^[A-Za-z0-9]{1,20}$/),
+              prompt: z.string().max(300),
+              type: z.enum(["digits", "number", "phone", "choice"]),
+              min: z.number().int().min(1).max(30).optional(),
+              max: z.number().int().min(1).max(30).optional(),
+              choices: z.record(z.string().max(60)).optional(),
+              columnId: z.string(),
+            })
+            .strict(),
+        )
+        .max(4)
+        .optional()
+        .describe("Keypad questions after the time is chosen, written to the slot row"),
+      greeting: z.string().max(300).optional().describe("Hebrew text said once at the start of a call"),
+      resourceTitle: z.string().max(30).optional().describe("Said before the name, e.g. the Hebrew word for teacher"),
+      linePhone: z.string().optional().describe("The line's own number, said when a parent is asked to call back"),
+      bridgePath: z
+        .string()
+        .optional()
+        .describe("The path of this extension in the Yemot system, e.g. ivr2:/1: swap requests then dial the other parent straight into the line"),
+      organizationId: TELEPHONY_ORG_ID,
+    },
+    async ({
+      appId,
+      organizationId,
+      ...line
+    }: {
+      appId: string;
+      organizationId?: string;
+      [key: string]: unknown;
+    }) => {
+      const orgId = await resolveOrg(organizationId);
+      return ivrCall(() => getApi().request("PUT", `${IVR_BASE(orgId, appId)}/ivr-booking`, line));
+    },
+  );
+
+  tool(
+    "clear_telephony_ivr_booking",
+    "Remove the phone booking line of an app. The extension falls back to the phone sign-up form if one is set. Booked slots on the board stay. Needs a server with booking lines: a 404 means it is not enabled yet. Admin of the app.",
+    { appId: TELEPHONY_APP_ID, organizationId: TELEPHONY_ORG_ID },
+    async ({ appId, organizationId }: { appId: string; organizationId?: string }) => {
+      const orgId = await resolveOrg(organizationId);
+      return ivrCall(async () => {
+        await getApi().request("DELETE", `${IVR_BASE(orgId, appId)}/ivr-booking`);
         return { cleared: true };
       });
     },
