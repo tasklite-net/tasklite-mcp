@@ -171,6 +171,10 @@ recording) and each finished call is a row on a board. set_telephony_ivr_form
 column each, thanks), get_telephony_ivr_form, clear_telephony_ivr_form, and
 get_telephony_ivr_instructions, the two settings lines the CUSTOMER pastes into
 the extension in the Yemot site (the link is a secret: only to the app's owner).
+The same extension can run a booking line instead (set_telephony_ivr_booking,
+get_telephony_ivr_booking, clear_telephony_ivr_booking): callers book a time slot
+on a board by phone, hear it back, change or cancel it, ask another parent to
+swap, and get a reminder call before the slot.
 send_telephony_outbound rings (tzintuk), calls and reads a text aloud (voice) or
 texts (sms, Israeli mobiles) a list of up to 200 phones the app owner supplied,
 through the owner's own Yemot account (their units are charged). Only on the
