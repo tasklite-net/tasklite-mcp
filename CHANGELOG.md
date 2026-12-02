@@ -4,6 +4,8 @@ All notable changes to `@tasklite/mcp`. Versions that were never published
 are folded into the next published one, so the numbers on npm may skip.
 
 ## Unreleased
+### Added (booking lines assigned by the office)
+- `set_telephony_ivr_booking` takes `studentColumnId`, `confirmedColumnId`, `announcedColumnId`, `carryColumnIds`, `selfBooking` and `changesUntil`, for a school that assigns parents to slots and lets them confirm or change by phone. `announce_telephony_ivr_booking` calls every parent with their meeting (destructive, open-world: real calls on the owner's units). Needs tasklite-net/tasklite#734 deployed.
 ### Added (phone booking lines, Yemot HaMashiach)
 - `get_telephony_ivr_booking`, `set_telephony_ivr_booking` and `clear_telephony_ivr_booking`: the extension of a `yemot` connection can run a booking line instead of the sign-up form. Callers type a resource code (a teacher), hear the free times, type one and hear it back; a caller with a booking can book another, change the time or cancel; with `swaps` a caller can ask the parent at another time to swap (that parent is called, presses 1 or 2, and the requester is told); with `reminderMinutes` every booked parent gets a reminder call. A 404 is reported as "not enabled yet". Needs the backend with tasklite-net/tasklite#730: do not publish before that is deployed.
 

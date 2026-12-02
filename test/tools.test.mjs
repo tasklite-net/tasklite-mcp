@@ -1447,6 +1447,7 @@ const TELEPHONY_TOOLS = [
   'get_telephony_ivr_booking',
   'set_telephony_ivr_booking',
   'clear_telephony_ivr_booking',
+  'announce_telephony_ivr_booking',
   'send_telephony_outbound',
 ];
 
@@ -1616,12 +1617,14 @@ test('booking line tools hit the ivr-booking routes and send the line whole', as
   assert.ok(!okRes.isError);
   await call('get_telephony_ivr_booking', { appId: 'app-1' });
   await call('clear_telephony_ivr_booking', { appId: 'app-1' });
+  await call('announce_telephony_ivr_booking', { appId: 'app-1' });
   assert.deepEqual(
     calls.map((c) => `${c.method} ${c.path}`),
     [
       `PUT /organizations/${ORG}/apps/app-1/telephony/ivr-booking`,
       `GET /organizations/${ORG}/apps/app-1/telephony/ivr-booking`,
       `DELETE /organizations/${ORG}/apps/app-1/telephony/ivr-booking`,
+      `POST /organizations/${ORG}/apps/app-1/telephony/ivr-booking/announce`,
     ],
   );
   const before = calls.length;
