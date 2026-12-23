@@ -1981,7 +1981,7 @@ export function registerTools(
 
   tool(
     "get_whatsapp_bot",
-    'Read-only. The WhatsApp answers bot of an organization: an AI that answers the business\'s customers on the business\'s OWN WhatsApp number, only from what the owner wrote (about, faq, instructions) and from the rows of the boards chosen for it. It takes no orders or payments, writes nothing to boards, never writes first, and stays quiet for hours after the owner answers from the phone. { available: false } means it is not open for this organization yet: say so, and do not try to build around it. Otherwise: on, ready (on and nothing missing), missing (what is left to do: number, project, facts, maxMonthlyCostUsd, maxCostPerChatUsd, answers), number, numbers, projectId, timezone, the texts, boards, both spending caps, spentThisMonthUsd, and answersLeft (null while answers are not sold here; when it is 0 the owner buys a pack at connectUrl). When missing has "number", a PERSON connects it: give them connectUrl and tell them to choose "I have WhatsApp Business on my phone" and scan the QR from the phone. No tool can do that, and never ask for a WhatsApp or Meta token. Owner or admin of the organization.',
+    'Read-only. The WhatsApp answers bot of an organization: an AI that answers the business\'s customers on the business\'s OWN WhatsApp number, only from what the owner wrote (about, faq, instructions) and from the rows of the boards chosen for it. It takes no orders or payments, writes nothing to boards, never writes first, and stays quiet for hours after the owner answers from the phone. { available: false } means it is not open for this organization yet: say so, and do not try to build around it. Otherwise: on, ready (on and nothing missing), missing (what is left to do: number, facts, maxMonthlyCostUsd, maxCostPerChatUsd, answers), number, numbers, timezone, the texts, boards, both spending caps, spentThisMonthUsd, and answersLeft (null while answers are not sold here; when it is 0 the owner buys a pack at connectUrl). When missing has "number", a PERSON connects it: give them connectUrl and tell them to choose "I have WhatsApp Business on my phone" and scan the QR from the phone. No tool can do that, and never ask for a WhatsApp or Meta token. Owner or admin of the organization.',
     {
       organizationId: z
         .string()
@@ -1998,13 +1998,12 @@ export function registerTools(
 
   tool(
     "configure_whatsapp_bot",
-    'Set up, turn on or turn off the WhatsApp answers bot (see get_whatsapp_bot, and call it first). Only the fields you pass change; returns the new state. on: true makes an AI answer REAL customers on the business\'s real number from that moment: only on the owner\'s explicit request, after they approved the texts and the boards. It is refused, with the list of what is missing, until there is a connected number, a project, something to answer from and both spending caps. boardIds is the WHOLE list of boards the bot reads, and any customer who asks may be told anything in their visible columns: choose boards such as a menu, prices, opening hours or questions and answers, never one with customers, orders, phones or anything private; when in doubt make a separate board of public facts. A row whose Active checkbox is off is not used. Texts are the owner\'s facts: write what they told you and never invent a price, an hour or a policy. The texts are shared with the lead agent of the same project, if it has one. Owner or admin of the organization.',
+    'Set up, turn on or turn off the WhatsApp answers bot (see get_whatsapp_bot, and call it first). Only the fields you pass change; returns the new state. on: true makes an AI answer REAL customers on the business\'s real number from that moment: only on the owner\'s explicit request, after they approved the texts and the boards. It is refused, with the list of what is missing, until there is a connected number, something to answer from and both spending caps; everything else can be set before the number is connected. While it is on, incoming messages on that number go only to this bot: they stop reaching app boards, the lead agent and lead intake, so if the business uses any of those on the number, tell the owner first. boardIds is the WHOLE list of boards the bot reads, and any customer who asks may be told anything in their visible columns: choose boards such as a menu, prices, opening hours or questions and answers, never one with customers, orders, phones or anything private; when in doubt make a separate board of public facts. A row whose Active checkbox is off is not used. Texts are the owner\'s facts: write what they told you and never invent a price, an hour or a policy. These settings belong to this bot alone; the settings of the lead agent are not touched. Owner or admin of the organization.',
     {
       on: z.boolean().optional().describe("true: answer customers from now on. false: stop, the settings stay"),
-      projectId: z.string().optional().describe("The project whose texts and boards the bot uses; needed the first time"),
       about: z.string().max(4000).optional().describe("What the business is, address, hours, delivery"),
-      faq: z.string().max(20000).optional().describe("Questions and the owner's answers, as plain text"),
-      instructions: z.string().max(8000).optional().describe("How to answer: tone, what to hand to a person, what not to discuss"),
+      faq: z.string().max(12000).optional().describe("Questions and the owner's answers, as plain text"),
+      instructions: z.string().max(4000).optional().describe("How to answer: tone, what to hand to a person, what not to discuss"),
       boardIds: z
         .array(z.string())
         .max(10)
@@ -2012,7 +2011,7 @@ export function registerTools(
         .describe("The whole list of boards to answer from; [] for none. Public facts only"),
       timezone: z.string().max(64).optional().describe("IANA zone of the business, e.g. Europe/Budapest. Default Asia/Jerusalem"),
       maxMonthlyCostUsd: z.number().min(1).max(100).optional().describe("The most the bot's AI may cost in a month, USD. At the cap it goes quiet"),
-      maxCostPerChatUsd: z.number().min(0.1).max(5).optional().describe("The most one customer's chat may cost, USD. 0.5 is a good start"),
+      maxCostPerChatUsd: z.number().min(0.25).max(5).optional().describe("The most one customer's chat may cost, USD. 0.5 is a good start"),
       connectionId: z.string().optional().describe("Which number, only when get_whatsapp_bot lists several"),
       organizationId: z
         .string()
