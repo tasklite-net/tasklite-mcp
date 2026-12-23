@@ -1740,3 +1740,25 @@ test('google_calendar_status and disconnect name the organization', async () => 
     [`GET /integrations/google-calendar/status?organizationId=${ORG}`, `DELETE /integrations/google_calendar?orgId=${ORG}`],
   );
 });
+
+test('the WhatsApp answers bot: reads the state, and sends only the settings that were passed', async () => {
+  const { calls, call, client } = await harness();
+  const { tools } = await client.listTools();
+  const byName = new Map(tools.map((t) => [t.name, t]));
+  assert.equal(byName.get('get_whatsapp_bot').annotations.readOnlyHint, true);
+  // Turning it on writes to real people: no client may run it without asking.
+  assert.equal(byName.get('configure_whatsapp_bot').annotations.destructiveHint, true);
+  assert.equal(byName.get('configure_whatsapp_bot').annotations.openWorldHint, true);
+
+  await call('get_whatsapp_bot', {});
+  const res = await call('configure_whatsapp_bot', { on: false, boardIds: [], maxMonthlyCostUsd: 10 });
+  assert.equal(res.isError, false, res.text);
+  assert.deepEqual(calls, [
+    { method: 'GET', path: `/organizations/${ORG}/whatsapp-bot`, body: undefined },
+    { method: 'PATCH', path: `/organizations/${ORG}/whatsapp-bot`, body: { on: false, boardIds: [], maxMonthlyCostUsd: 10 } },
+  ]);
+  for (const bad of [{}, { connectionId: 'c1' }, { maxMonthlyCostUsd: 5000 }]) {
+    assert.equal((await call('configure_whatsapp_bot', bad)).isError, true);
+  }
+  assert.equal(calls.length, 2);
+});
