@@ -3,6 +3,10 @@
 All notable changes to `@tasklite/mcp`. Versions that were never published
 are folded into the next published one, so the numbers on npm may skip.
 
+## 0.27.0 (2026-12-23)
+### Added (WhatsApp answers bot)
+- `get_whatsapp_bot` and `configure_whatsapp_bot`: the AI that answers a business's customers on its own WhatsApp number, from the owner's texts and boards of public facts. State and what is missing, texts, boards, spending caps, on and off. Connecting the number stays in the browser. An organization the bot is not open for gets `{ available: false }`.
+
 ## 0.26.1 (2026-12-02)
 ### Added (booking line wording)
 - `set_telephony_ivr_booking` takes `texts`: the owner's own wording for any sentence the booking line says, by text id (`swapQuestion`, `bye`, `callReminder`...), with placeholders such as `{time}` and `{newTime}`. Ids left out say the default. Needs tasklite-net/tasklite#748 deployed: do not publish before.

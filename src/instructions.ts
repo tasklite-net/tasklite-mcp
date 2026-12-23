@@ -181,6 +181,13 @@ through the owner's own Yemot account (their units are charged). Only on the
 owner's explicit request with their list; never invent numbers, never resend
 after an "unknown" outcome; report the counts it returns.
 
+A business can let an AI answer its customers' questions on its own WhatsApp
+number, only from facts the owner wrote and boards of public facts:
+get_whatsapp_bot (state, and what is missing) and configure_whatsapp_bot (texts,
+boards, spending caps, on and off). A person connects the number in the browser,
+at the link get_whatsapp_bot returns. Turn it on only on the owner's explicit
+request: it writes to real customers. available: false means not open yet.
+
 Google Calendar is held by TaskLite on the server for the signed-in user (no
 Google key in the app, ever). google_calendar_status says whether it is
 connected; google_calendar_connect returns a link for THAT person to open and
