@@ -2000,7 +2000,7 @@ export function registerTools(
     "configure_whatsapp_bot",
     'Set up, turn on or turn off the WhatsApp answers bot (see get_whatsapp_bot, and call it first). Only the fields you pass change; returns the new state. on: true makes an AI answer REAL customers on the business\'s real number from that moment: only on the owner\'s explicit request, after they approved the texts and the boards. It is refused, with the list of what is missing, until there is a connected number, something to answer from and both spending caps; everything else can be set before the number is connected. While it is on, incoming messages on that number go only to this bot: they stop reaching app boards, the lead agent and lead intake, so if the business uses any of those on the number, tell the owner first. boardIds is the WHOLE list of boards the bot reads, and any customer who asks may be told anything in their visible columns: choose boards such as a menu, prices, opening hours or questions and answers, never one with customers, orders, phones or anything private; when in doubt make a separate board of public facts. A row whose Active checkbox is off is not used. Texts are the owner\'s facts: write what they told you and never invent a price, an hour or a policy. These settings belong to this bot alone; the settings of the lead agent are not touched. Owner or admin of the organization.',
     {
-      on: z.boolean().optional().describe("true: answer customers from now on. false: stop, the settings stay"),
+      on: z.boolean().optional().describe("true: answer customers from now on. false: stop, on every number unless connectionId is given; the settings stay"),
       about: z.string().max(4000).optional().describe("What the business is, address, hours, delivery"),
       faq: z.string().max(12000).optional().describe("Questions and the owner's answers, as plain text"),
       instructions: z.string().max(4000).optional().describe("How to answer: tone, what to hand to a person, what not to discuss"),
@@ -2011,7 +2011,7 @@ export function registerTools(
         .describe("The whole list of boards to answer from; [] for none. Public facts only"),
       timezone: z.string().max(64).optional().describe("IANA zone of the business, e.g. Europe/Budapest. Default Asia/Jerusalem"),
       maxMonthlyCostUsd: z.number().min(1).max(100).optional().describe("The most the bot's AI may cost in a month, USD. At the cap it goes quiet"),
-      maxCostPerChatUsd: z.number().min(0.25).max(5).optional().describe("The most one customer's chat may cost, USD. 0.5 is a good start"),
+      maxCostPerChatUsd: z.number().min(0.5).max(5).optional().describe("The most one customer's chat may cost, USD. 0.5 is a good start"),
       connectionId: z.string().optional().describe("Which number, only when get_whatsapp_bot lists several"),
       organizationId: z
         .string()
