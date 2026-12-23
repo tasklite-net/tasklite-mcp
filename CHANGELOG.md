@@ -3,9 +3,9 @@
 All notable changes to `@tasklite/mcp`. Versions that were never published
 are folded into the next published one, so the numbers on npm may skip.
 
-## Unreleased
+## 0.27.0 (2026-12-23)
 ### Added (WhatsApp answers bot)
-- `get_whatsapp_bot` and `configure_whatsapp_bot`: the AI that answers a business's customers on its own WhatsApp number, from the owner's texts and boards of public facts. State and what is missing, texts, boards, spending caps, on and off. Connecting the number stays in the browser. An organization the bot is not open for gets `{ available: false }`. Needs the backend route `/organizations/:id/whatsapp-bot` deployed: do not publish before.
+- `get_whatsapp_bot` and `configure_whatsapp_bot`: the AI that answers a business's customers on its own WhatsApp number, from the owner's texts and boards of public facts. State and what is missing, texts, boards, spending caps, on and off. Connecting the number stays in the browser. An organization the bot is not open for gets `{ available: false }`.
 
 ## 0.26.1 (2026-12-02)
 ### Added (booking line wording)
