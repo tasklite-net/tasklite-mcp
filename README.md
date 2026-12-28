@@ -68,6 +68,11 @@ written in the row (`identityPhoneColumn`, `identityEmailColumn`).
 in only with a code. `rowLevelSecurity` accepts only the keys the server reads:
 an unknown key is refused, never dropped.
 
+An endpoint without `rowLevelSecurity` is public. Two modes close one without
+any sign-in: `server` answers only the app key, sent from your own server, and
+`lookup` with `lookupColumn` lets a personal link read only the row whose secret
+it carries (`GET ?filter[<column>]=<secret>`), with no way to list the rest.
+
 `build_backend` is the one to reach for first: it takes a description of a
 system and creates the project, the boards, their typed columns including the
 relations between them, sample rows, and a published REST API with a key, in

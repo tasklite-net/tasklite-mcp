@@ -24,7 +24,10 @@ through `X-App-User`.
 
 Row-level security modes on an endpoint: `owner`, `shared`, `phone`,
 `relation` (rows linked through a relation column to the row that stands for
-the user, e.g. a coach sees his trainees; `viaColumn` adds a hop). Users become
+the user, e.g. a coach sees his trainees; `viaColumn` adds a hop). Without a
+mode the endpoint is public; `server` (only the app key, from a server) and
+`lookup` (`lookupColumn`: a page reads only the row whose secret it sends) close
+it without sign-in. Users become
 rows through `create_app_invite` or `link_app_user` (ids from
 `list_app_users`). `configure_external_access` with policy `invite` admits new
 people only with a code. Also: `configure_app_settings`, `delete_app_endpoint`.

@@ -3,6 +3,10 @@
 All notable changes to `@tasklite/mcp`. Versions that were never published
 are folded into the next published one, so the numbers on npm may skip.
 
+## 0.28.0 (unreleased)
+### Added (endpoints closed to visitors)
+- `create_app_endpoint`, `update_app_endpoint` and `build_backend`: `rowLevelSecurity.mode` takes `"server"` (only the app key is answered) and `"lookup"` with `lookupColumn` (without the key, only a read by the row's secret; a column name in `build_backend`). The descriptions now say that an endpoint without `rowLevelSecurity` is public. Needs tasklite-net/tasklite#898 deployed: do not publish before.
+
 ## 0.27.0 (2026-12-23)
 ### Added (WhatsApp answers bot)
 - `get_whatsapp_bot` and `configure_whatsapp_bot`: the AI that answers a business's customers on its own WhatsApp number, from the owner's texts and boards of public facts. State and what is missing, texts, boards, spending caps, on and off. Connecting the number stays in the browser. An organization the bot is not open for gets `{ available: false }`.
