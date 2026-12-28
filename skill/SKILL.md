@@ -58,6 +58,13 @@ for them). For two kinds of people in one app, coaches and their trainees:
   Trainee column, `viaColumn` = Trainees.Coach for the coach; a second endpoint
   without `viaColumn` for the trainee herself.
 
+An endpoint without `rowLevelSecurity` is public. For people's details with no
+sign-in: `mode: "server"` (only the app key, from the developer's server; a page
+gets 401), or `mode: "lookup"` with `lookupColumn` = a text column holding a long
+random secret per row (a page sends `?filter[<column>]=<secret>` and gets that
+row only; it cannot list, search or write). Never let a page download a list and
+compare a code in the browser.
+
 Tools around it: `create_app_invite` / `list_app_invites` / `revoke_app_invite`
 / `check_invite_code` (invite codes), `list_app_users` / `link_app_user` /
 `list_app_user_links` / `unlink_app_user` (who is which row),

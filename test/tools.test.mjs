@@ -340,6 +340,64 @@ test('planBuildRls resolves phoneColumns by name, phone mode only, max 5 in all'
   assert.match(plan({ mode: 'shared', phoneColumns: ['Manager 2'] }).problems.join(), /only apply to mode "phone"/);
 });
 
+test('RLS_SCHEMA and BUILD_RLS_SCHEMA accept modes "server" and "lookup"', () => {
+  for (const value of [
+    { enabled: true, mode: 'server' },
+    { enabled: true, mode: 'lookup', lookupColumn: 'col-code' },
+  ]) {
+    assert.deepEqual(RLS_SCHEMA.parse(value), value);
+    assert.deepEqual(BUILD_RLS_SCHEMA.parse(value), value);
+  }
+});
+
+test('create and update_app_endpoint send modes "server" and "lookup" unchanged', async () => {
+  const { calls, call } = await harness();
+  const server = { enabled: true, mode: 'server' };
+  const lookup = { enabled: true, mode: 'lookup', lookupColumn: 'col-code' };
+  const made = await call('create_app_endpoint', {
+    appId: 'crm', boardId: 'b1', slug: 'people', name: 'People', exposedColumns: EXPOSED,
+    rowLevelSecurity: server,
+  });
+  assert.equal(made.isError, false, made.text);
+  const changed = await call('update_app_endpoint', {
+    appId: 'crm', endpointId: 'e1', rowLevelSecurity: lookup,
+  });
+  assert.equal(changed.isError, false, changed.text);
+  assert.deepEqual(
+    calls.filter((c) => c.body?.rowLevelSecurity).map((c) => c.body.rowLevelSecurity),
+    [server, lookup],
+  );
+});
+
+test('planBuildRls: "lookup" needs a text column by name, "server" takes no field', () => {
+  const board = {
+    name: 'Links',
+    columns: [{ name: 'Code', type: 'text' }, { name: 'Phone', type: 'phone' }],
+  };
+  const plan = (rls) => planBuildRls(board, rls, [board]);
+  const ok = plan({ mode: 'lookup', lookupColumn: 'code' });
+  assert.deepEqual(ok, { problems: [], refs: { lookupColumn: { board: 'Links', column: 'Code' } } });
+  assert.deepEqual(plan({ mode: 'server' }), { problems: [], refs: {} });
+  assert.match(plan({ mode: 'lookup' }).problems.join(), /needs lookupColumn/);
+  assert.match(plan({ mode: 'lookup', lookupColumn: 'Nope' }).problems.join(), /not a text column of Links/);
+  assert.match(plan({ mode: 'lookup', lookupColumn: 'Phone' }).problems.join(), /not a text column of Links/);
+  assert.match(plan({ mode: 'server', lookupColumn: 'Code' }).problems.join(), /only applies to mode "lookup"/);
+  assert.match(plan({ enabled: false, mode: 'server' }).problems.join(), /only with enabled: true/);
+});
+
+test('build_backend turns the lookupColumn name into the created column id', async () => {
+  const { calls, call } = await harness(buildResponder());
+  const spec = structuredClone(COACHING);
+  spec.boards[0].columns.push({ name: 'Link key', type: 'text' });
+  spec.boards[0].rowLevelSecurity = { mode: 'lookup', lookupColumn: 'link key' };
+  const res = await call('build_backend', spec);
+  assert.equal(res.isError, false, res.text);
+  const sent = calls
+    .filter((c) => c.path.endsWith('/endpoints') && c.method === 'POST')
+    .map((c) => c.body.rowLevelSecurity);
+  assert.deepEqual(sent[0], { enabled: true, mode: 'lookup', lookupColumn: 'col-Coaches-Link key' });
+});
+
 // ── Settings ─────────────────────────────────────────────────────────────────
 
 test('mergeSettings merges objects at depth, replaces arrays, and removes on null', () => {

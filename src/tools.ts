@@ -1213,7 +1213,7 @@ const ANNOTATIONS: Record<string, Record<string, unknown>> = {
 // which field goes with which mode is checked by the server, whose message
 // names the field.
 const RLS_MODE_DESCRIPTION =
-  '"owner" (default): each user sees and edits only the rows they created. "shared": every user authorized on the app (on its access list, or an owner, admin or editor of the organization) sees and edits every row; the mode for an admin screen or a team system. Anyone else who signs in is refused with 403, so put the people who run the app on the list with add_app_user (their phone and a role; it works before their first sign-in). "phone": a user signed in with a code sent to their phone sees and edits only the rows whose phoneColumn holds that phone, e.g. a directory where each person keeps their own card, or the Coaches board itself in a coaching app (each coach reads and edits his own row; a POST writes his verified phone into the row whatever the body says). "relation": each user reaches the rows whose relationColumn points at the row that stands for them, e.g. a Trainees board whose "Coach" relation column points at the Coaches board: a coach sees only his trainees. A relation endpoint never returns the row that IS the user, only rows pointing at it, so expose the identity board itself through a second endpoint in mode "phone". In relation mode a new row is linked to the caller by the server, the link cannot be moved with PATCH, and a user who stands for no row gets an empty list on GET and 403 on POST. "policy": the endpoint follows the access policy of its board (set_board_policy): business roles (define_app_role and grant_app_role, or set_policy_identity), row scope per role, per-column read and write rules. It takes no other rowLevelSecurity field; the board needs a policy and the users need roles, so test with explain_access and simulate_request';
+  '"owner" (default): each user sees and edits only the rows they created. "shared": every user authorized on the app (on its access list, or an owner, admin or editor of the organization) sees and edits every row; the mode for an admin screen or a team system. Anyone else who signs in is refused with 403, so put the people who run the app on the list with add_app_user (their phone and a role; it works before their first sign-in). "phone": a user signed in with a code sent to their phone sees and edits only the rows whose phoneColumn holds that phone, e.g. a directory where each person keeps their own card, or the Coaches board itself in a coaching app (each coach reads and edits his own row; a POST writes his verified phone into the row whatever the body says). "relation": each user reaches the rows whose relationColumn points at the row that stands for them, e.g. a Trainees board whose "Coach" relation column points at the Coaches board: a coach sees only his trainees. A relation endpoint never returns the row that IS the user, only rows pointing at it, so expose the identity board itself through a second endpoint in mode "phone". In relation mode a new row is linked to the caller by the server, the link cannot be moved with PATCH, and a user who stands for no row gets an empty list on GET and 403 on POST. "policy": the endpoint follows the access policy of its board (set_board_policy): business roles (define_app_role and grant_app_role, or set_policy_identity), row scope per role, per-column read and write rules. It takes no other rowLevelSecurity field; the board needs a policy and the users need roles, so test with explain_access and simulate_request. The last two modes need no signed-in user. "server": closed to every page; only a request with the app key (tk_), sent from the developer\'s own server, is answered, X-App-User optional, all rows. A visitor gets 401 and a signed-in user without the key 403, on every method. Use it for people\'s details that only a server reads. "lookup": for a personal link that carries a secret (a signature key, an access code). A page without the key can only GET the list with one equality filter on lookupColumn, ?filter[<column>]=<secret>, and gets the rows holding that secret, without `total`; no listing, search, sort, other filter, other route or write, and lookups that find nothing are rate limited. The app key works as in "server". The page must send the secret as the filter, never download the list and compare in the browser; a form that also writes needs a second endpoint';
 
 const RLS_FIELDS = {
   phoneColumn:
@@ -1230,6 +1230,8 @@ const RLS_FIELDS = {
     'mode "relation" only, optional: a phone column on the board where the caller\'s own items live (the board relationColumn points to, or with viaColumn the board viaColumn points to). A user whose VERIFIED phone (sign-in by a code sent to that phone) is written in a row there stands for that row, with no invite and no link. Example: Coaches."Phone", so a coach who signed in by phone is his own Coaches row at once. Whoever may write that column decides who the row is, so expose it readOnly wherever it must not move',
   identityEmailColumn:
     'mode "relation" only, optional: like identityPhoneColumn, for an email column and a user whose email was verified by a login code',
+  lookupColumn:
+    'mode "lookup" only, required there: the TEXT column of this endpoint\'s board that holds each row\'s secret. It does not have to be in exposedColumns. The secret must be long and random (16 characters or more); a short code can be guessed',
   allowInvites:
     'mode "relation" only, default false: true lets a user of the app mint an invite code for a row they reach through this endpoint (POST /apps/{appSlug}/api/{endpointSlug}/{itemId}/invites with body { maxUses?, expiresInDays?, label? }; the endpoint must also allow POST). A coach invites a trainee to the trainee\'s own row; whoever signs up with the code is linked to that row. Such an invite never grants an access role. Without it only an owner or admin creates invites (create_app_invite)',
   singleLink:
@@ -1243,10 +1245,10 @@ export const RLS_SCHEMA = z
     enabled: z
       .boolean()
       .describe(
-        "true: every request must carry a signed-in user (the token from sign-in, or the app key with X-App-User)",
+        "true: every request must carry a signed-in user (the token from sign-in, or the app key with X-App-User), except in modes server and lookup, which are about the app key and must be sent with true",
       ),
     mode: z
-      .enum(["owner", "shared", "phone", "relation", "policy"])
+      .enum(["owner", "shared", "phone", "relation", "policy", "server", "lookup"])
       .optional()
       .describe(RLS_MODE_DESCRIPTION),
     phoneColumn: z
@@ -1284,6 +1286,10 @@ export const RLS_SCHEMA = z
       .describe(
         `${RLS_FIELDS.identityEmailColumn}. A column id (get_board_schema of that board)`,
       ),
+    lookupColumn: z
+      .string()
+      .optional()
+      .describe(`${RLS_FIELDS.lookupColumn}. A column id (get_board_schema)`),
     allowInvites: z.boolean().optional().describe(RLS_FIELDS.allowInvites),
     singleLink: z.boolean().optional().describe(RLS_FIELDS.singleLink),
     editOwnOnly: z.boolean().optional().describe(RLS_FIELDS.editOwnOnly),
@@ -1300,7 +1306,7 @@ export const BUILD_RLS_SCHEMA = z
       .optional()
       .describe("Defaults to true; false leaves this endpoint without row-level security"),
     mode: z
-      .enum(["owner", "shared", "phone", "relation", "policy"])
+      .enum(["owner", "shared", "phone", "relation", "policy", "server", "lookup"])
       .optional()
       .describe(RLS_MODE_DESCRIPTION),
     phoneColumn: z
@@ -1340,6 +1346,10 @@ export const BUILD_RLS_SCHEMA = z
       .describe(
         `${RLS_FIELDS.identityEmailColumn}. The NAME of a column of that board in the spec`,
       ),
+    lookupColumn: z
+      .string()
+      .optional()
+      .describe(`${RLS_FIELDS.lookupColumn}. The NAME of a text column of this board in the spec`),
     allowInvites: z.boolean().optional().describe(RLS_FIELDS.allowInvites),
     singleLink: z.boolean().optional().describe(RLS_FIELDS.singleLink),
     editOwnOnly: z.boolean().optional().describe(RLS_FIELDS.editOwnOnly),
@@ -1371,7 +1381,8 @@ type BuildRlsRefs = Partial<
     | "relationColumn"
     | "viaColumn"
     | "identityPhoneColumn"
-    | "identityEmailColumn",
+    | "identityEmailColumn"
+    | "lookupColumn",
     { board: string; column: string }
   >
 > & { phoneColumns?: Array<{ board: string; column: string }> };
@@ -1417,6 +1428,35 @@ export function planBuildRls(
       problems.push(
         `${where}: ${stray.join(", ")} only apply to mode "phone" (got "${mode}")`,
       );
+    }
+  }
+
+  if (mode !== "lookup" && rls.lookupColumn !== undefined) {
+    problems.push(
+      `${where}: lookupColumn only applies to mode "lookup" (got "${mode}")`,
+    );
+  }
+  if ((mode === "server" || mode === "lookup") && rls.enabled === false) {
+    // Stored like this it would read as closed and be open to everyone.
+    problems.push(
+      `${where}: mode "${mode}" closes the endpoint only with enabled: true`,
+    );
+  }
+
+  if (mode === "lookup") {
+    const col = rls.lookupColumn
+      ? findColumn(board, rls.lookupColumn)
+      : undefined;
+    if (!rls.lookupColumn) {
+      problems.push(
+        `${where}: mode "lookup" needs lookupColumn, the name of the text column of ${board.name} that holds each row's secret`,
+      );
+    } else if (!col || col.type !== "text") {
+      problems.push(
+        `${where}.lookupColumn: "${rls.lookupColumn}" is not a text column of ${board.name}`,
+      );
+    } else {
+      refs.lookupColumn = { board: board.name, column: col.name };
     }
   }
 
@@ -4232,7 +4272,7 @@ export function registerTools(
 
   tool(
     "create_app_endpoint",
-    "Expose a board as a REST endpoint of an app: /apps/{appSlug}/api/{slug}. exposedColumns limits which columns are readable/writable. rowLevelSecurity.enabled makes the endpoint per-user: the developer's server sends `X-App-User: <their user id>` next to the API key, and the endpoint returns, updates and deletes ONLY that user's rows (401 without the header). Use it whenever the app has its own users. rowLevelSecurity.mode chooses which rows a user reaches: owner (the rows they created), shared (all rows, for authorized users), phone (the rows that carry their verified phone) or relation (the rows linked through a relation column to the row that stands for them). An app with two kinds of people in one organization, coaches and their trainees, is built from these: the Coaches board in mode phone (phoneColumn = its phone column), so each coach reads and edits his own row; Trainees in mode relation with relationColumn = its Coach column and identityPhoneColumn = the Coaches phone column, so a coach who signed in by phone sees only his trainees; boards one hop further (weigh-ins of a trainee) in mode relation with relationColumn = the Trainee column and viaColumn = Trainees.Coach for the coach, plus a second endpoint on the same board without viaColumn for the trainee herself. A trainee becomes her row through an invite code (create_app_invite, or allowInvites so the coach mints it in the app) or link_app_user. In mode phone, rowLevelSecurity.phoneColumns adds more phone columns (up to 5 with phoneColumn): the row is reachable by a caller whose verified phone is in any of them, e.g. a second manager phone per row. Bodies of POST and PATCH may not write a phone column; only the owner sets them. The answer may carry `warnings`, e.g. an exposed formula column whose input columns are not exposed (add them, readOnly is fine, or its value comes back null).",
+    "Expose a board as a REST endpoint of an app: /apps/{appSlug}/api/{slug}. exposedColumns limits which columns are readable/writable. rowLevelSecurity.enabled makes the endpoint per-user: the developer's server sends `X-App-User: <their user id>` next to the API key, and the endpoint returns, updates and deletes ONLY that user's rows (401 without the header). Use it whenever the app has its own users. rowLevelSecurity.mode chooses which rows a user reaches: owner (the rows they created), shared (all rows, for authorized users), phone (the rows that carry their verified phone) or relation (the rows linked through a relation column to the row that stands for them). Without rowLevelSecurity the endpoint is PUBLIC: anyone with the app's address reads every row and uses every allowed method, no key needed. So people's details never go on an endpoint without it: mode server answers only the app key, sent from the developer's server, and mode lookup (lookupColumn) lets a personal link read only the row whose secret it carries. An app with two kinds of people in one organization, coaches and their trainees, is built from these: the Coaches board in mode phone (phoneColumn = its phone column), so each coach reads and edits his own row; Trainees in mode relation with relationColumn = its Coach column and identityPhoneColumn = the Coaches phone column, so a coach who signed in by phone sees only his trainees; boards one hop further (weigh-ins of a trainee) in mode relation with relationColumn = the Trainee column and viaColumn = Trainees.Coach for the coach, plus a second endpoint on the same board without viaColumn for the trainee herself. A trainee becomes her row through an invite code (create_app_invite, or allowInvites so the coach mints it in the app) or link_app_user. In mode phone, rowLevelSecurity.phoneColumns adds more phone columns (up to 5 with phoneColumn): the row is reachable by a caller whose verified phone is in any of them, e.g. a second manager phone per row. Bodies of POST and PATCH may not write a phone column; only the owner sets them. The answer may carry `warnings`, e.g. an exposed formula column whose input columns are not exposed (add them, readOnly is fine, or its value comes back null).",
     {
       appId: z
         .string()
@@ -4273,7 +4313,7 @@ export function registerTools(
           "Columns the endpoint reads and writes, with the JSON key each one gets; without it the endpoint returns bare metadata",
         ),
       rowLevelSecurity: RLS_SCHEMA.optional().describe(
-        "Row-level security. Off: whoever holds the app key reads everything. On: every request must name a signed-in user, and mode decides which rows they reach. Only the keys listed here exist; an unknown key is refused, not ignored",
+        "Row-level security. Off: the endpoint is public, anyone reads everything. On: mode decides who gets in and which rows they reach; every mode but server and lookup needs a signed-in user. Only the keys listed here exist; an unknown key is refused, not ignored",
       ),
       organizationId: z
         .string()
@@ -4372,7 +4412,7 @@ export function registerTools(
       rowLevelSecurity: RLS_SCHEMA.nullable()
         .optional()
         .describe(
-          "Replacement row-level security (same shape as create_app_endpoint); null turns it off. The object replaces the stored one whole, it is not merged: to change one field, read the current value with list_app_endpoints and send every field again (enabled, mode and the columns of that mode), or the ones left out are lost",
+          "Replacement row-level security (same shape as create_app_endpoint); null turns it off and makes the endpoint public. The object replaces the stored one whole, it is not merged: to change one field, read the current value with list_app_endpoints and send every field again (enabled, mode and the columns of that mode), or the ones left out are lost",
         ),
       isActive: z.boolean().optional().describe("Whether it is active"),
       organizationId: z
@@ -6428,6 +6468,7 @@ Roles are keys from list_app_roles, plus "*" (any signed-in user) and "public". 
               "viaColumn",
               "identityPhoneColumn",
               "identityEmailColumn",
+              "lookupColumn",
             ] as const) {
               if (spec[k] === undefined) continue;
               const id = columnId(refs[k]);
@@ -6461,7 +6502,13 @@ Roles are keys from list_app_roles, plus "*" (any signed-in user) and "public". 
           let anyRls = false;
           for (const [bi, b] of outBoards.entries()) {
             const rowLevelSecurity = rlsFor(bi);
-            if (rowLevelSecurity?.enabled) anyRls = true;
+            // server and lookup work with the key alone: no X-App-User to ask for.
+            if (
+              rowLevelSecurity?.enabled &&
+              !["server", "lookup"].includes(String(rowLevelSecurity.mode))
+            ) {
+              anyRls = true;
+            }
             await client.request(
               "POST",
               `/organizations/${idSeg(orgId)}/apps/${app.id}/endpoints`,

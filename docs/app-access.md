@@ -13,6 +13,10 @@ which one applies and how to let a person in.
 | `relation` | Each user: the rows linked through a relation column to the row that stands for them. | No |
 | `shared` | Every user on the app's access list, and every owner, admin or editor of the organization: all rows. | **Yes** |
 | `policy` | Rows and columns by business role, from the board's policy (see [Roles and board policies](#roles-and-board-policies)). | No: roles |
+| `server` | Nobody without the app key: 401 for a visitor, 403 for a signed-in user. The key, from your own server: all rows. | No |
+| `lookup` | Anyone, but only the rows whose `lookupColumn` equals the secret they send: `GET ?filter[<column>]=<secret>`. The app key: all rows. | No |
+
+An endpoint with no `rowLevelSecurity` is public: anyone reads every row.
 
 In `owner`, `phone` and `relation` anyone who signs in gets in, and the mode
 itself limits them to their own rows. Use them for the customers of an app.

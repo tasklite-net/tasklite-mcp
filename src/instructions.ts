@@ -79,6 +79,11 @@ phone column; a board one hop further (weigh-ins) adds viaColumn. A user "is"
 a row by an invite code (create_app_invite, or allowInvites on the endpoint so
 a coach invites from inside the app), by link_app_user (ids from
 list_app_users), or by a verified phone or email written in the row.
+An endpoint without rowLevelSecurity is public: anyone reads all its rows. When
+there is no sign-in and the rows hold people's details, use mode server (only
+the app key, from the developer's server; pages get 401) or mode lookup with
+lookupColumn (a personal link: the page sends ?filter[<column>]=<secret> and
+gets that row only). Never have a page download a list and check a code itself.
 rowLevelSecurity is replaced whole on update and takes only the listed keys.
 
 AI inside an app (summarize, classify, extract fields, draft text): define
